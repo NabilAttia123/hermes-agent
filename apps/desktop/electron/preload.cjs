@@ -55,6 +55,11 @@ contextBridge.exposeInMainWorld('hermesDesktop', {
   saveImageFromUrl: url => ipcRenderer.invoke('hermes:saveImageFromUrl', url),
   saveImageBuffer: (data, ext) => ipcRenderer.invoke('hermes:saveImageBuffer', { data, ext }),
   saveClipboardImage: () => ipcRenderer.invoke('hermes:saveClipboardImage'),
+  screenshot: {
+    listTargets: () => ipcRenderer.invoke('hermes:screenshot:listTargets'),
+    capture: (sourceId, options) => ipcRenderer.invoke('hermes:screenshot:capture', sourceId, options),
+    openPermissionSettings: () => ipcRenderer.invoke('hermes:screenshot:openPermissionSettings')
+  },
   getPathForFile: file => {
     try {
       return webUtils.getPathForFile(file) || ''

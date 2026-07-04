@@ -490,6 +490,27 @@ export function useComposerActions({ activeSessionId, currentCwd, requestGateway
     [attachImagePath, copy.clipboard, copy.clipboardPasteFailed, copy.noClipboardImage]
   )
 
+  const attachScreenshot = useCallback(
+    async (sourceId: string, options?: { hideWindow?: boolean }) => {
+      try {
+        const result = await window.hermesDesktop?.screenshot?.capture(sourceId, options)
+
+        if (!result || result.error || !result.path) {
+          notify({ kind: 'error', title: copy.imageAttach, message: copy.screenshotFailed })
+
+          return false
+        }
+
+        return attachImagePath(result.path)
+      } catch (err) {
+        notifyError(err, copy.screenshotFailed)
+
+        return false
+      }
+    },
+    [attachImagePath, copy.imageAttach, copy.screenshotFailed]
+  )
+
   const attachContextFolderPath = useCallback(
     (folderPath: string) => {
       if (!folderPath) {
@@ -626,6 +647,7 @@ export function useComposerActions({ activeSessionId, currentCwd, requestGateway
     attachDroppedItems,
     attachImageBlob,
     attachImagePath,
+    attachScreenshot,
     insertContextPathInlineRef,
     pasteClipboardImage,
     pickContextPaths,

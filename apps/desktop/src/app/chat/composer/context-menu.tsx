@@ -15,7 +15,7 @@ import {
 import { Kbd } from '@/components/ui/kbd'
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
-import { Clipboard, FileText, FolderOpen, type IconComponent, ImageIcon, Link, MessageSquareText } from '@/lib/icons'
+import { Camera, Clipboard, FileText, FolderOpen, type IconComponent, ImageIcon, Link, MessageSquareText } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 
 import { GHOST_ICON_BTN } from './controls'
@@ -26,6 +26,7 @@ const SNIPPET_KEYS = ['codeReview', 'implementationPlan', 'explainThis']
 export function ContextMenu({
   state,
   onInsertText,
+  onOpenScreenshotPicker,
   onOpenUrlDialog,
   onPasteClipboardImage,
   onPickFiles,
@@ -79,6 +80,9 @@ export function ContextMenu({
             onSelect={onPasteClipboardImage ? () => void onPasteClipboardImage() : undefined}
           >
             {c.pasteImage}
+          </ContextMenuItem>
+          <ContextMenuItem disabled={!onOpenScreenshotPicker} icon={Camera} onSelect={onOpenScreenshotPicker}>
+            {c.screenshot}
           </ContextMenuItem>
           <ContextMenuItem icon={Link} onSelect={onOpenUrlDialog}>
             {c.url}
@@ -170,6 +174,7 @@ interface ContextMenuItemProps {
 
 interface ContextMenuProps {
   onInsertText: (text: string) => void
+  onOpenScreenshotPicker?: () => void
   onOpenUrlDialog: () => void
   onPasteClipboardImage?: (opts?: { silent?: boolean }) => Promise<boolean> | void
   onPickFiles?: () => void

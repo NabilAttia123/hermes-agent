@@ -75,6 +75,7 @@ interface ChatViewProps extends Omit<React.ComponentProps<'div'>, 'onSubmit'> {
   maxVoiceRecordingSeconds?: number
   onAttachImageBlob: (blob: Blob) => Promise<boolean | void> | boolean | void
   onAttachDroppedItems: (candidates: DroppedFile[]) => Promise<boolean | void> | boolean | void
+  onCaptureScreenshot: (sourceId: string, options?: { hideWindow?: boolean }) => Promise<boolean>
   onPasteClipboardImage: (opts?: { silent?: boolean }) => Promise<boolean> | void
   onPickFiles: () => void
   onPickFolders: () => void
@@ -266,6 +267,7 @@ export function ChatView({
   onAttachDroppedItems,
   onBranchInNewChat,
   maxVoiceRecordingSeconds,
+  onCaptureScreenshot,
   onPasteClipboardImage,
   onPickFiles,
   onPickFolders,
@@ -506,6 +508,7 @@ export function ChatView({
               onAttachDroppedItems={onAttachDroppedItems}
               onAttachImageBlob={onAttachImageBlob}
               onCancel={onCancel}
+              onCaptureScreenshot={onCaptureScreenshot}
               onPasteClipboardImage={onPasteClipboardImage}
               onPickFiles={onPickFiles}
               onPickFolders={onPickFolders}

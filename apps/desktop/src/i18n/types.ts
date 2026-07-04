@@ -1396,6 +1396,15 @@ export interface Translations {
     folder: string
     images: string
     pasteImage: string
+    screenshot: string
+    screenshotTitle: string
+    screenshotDesc: string
+    screenshotScreens: string
+    screenshotWindows: string
+    screenshotEmpty: string
+    screenshotPermission: string
+    screenshotOpenSettings: string
+    screenshotRetry: string
     url: string
     promptSnippets: string
     tipPre: string
@@ -2032,6 +2041,7 @@ export interface Translations {
     clipboard: string
     noClipboardImage: string
     clipboardPasteFailed: string
+    screenshotFailed: string
     dropFiles: string
     handoff: {
       pickPlatform: string

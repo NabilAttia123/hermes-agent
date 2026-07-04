@@ -72,6 +72,11 @@ declare global {
       saveImageFromUrl: (url: string) => Promise<boolean>
       saveImageBuffer: (data: ArrayBuffer | Uint8Array, ext: string) => Promise<string>
       saveClipboardImage: () => Promise<string>
+      screenshot: {
+        listTargets: () => Promise<HermesScreenshotListResult>
+        capture: (sourceId: string, options?: { hideWindow?: boolean }) => Promise<HermesScreenshotCaptureResult>
+        openPermissionSettings: () => Promise<boolean>
+      }
       getPathForFile: (file: File) => string
       normalizePreviewTarget: (target: string, baseDir?: string) => Promise<HermesPreviewTarget | null>
       watchPreviewFile: (url: string) => Promise<HermesPreviewWatch>
@@ -676,6 +681,24 @@ export interface HermesSelectPathsOptions {
   directories?: boolean
   multiple?: boolean
   filters?: Array<{ name: string; extensions: string[] }>
+}
+
+export interface HermesScreenshotTarget {
+  id: string
+  kind: 'screen' | 'window'
+  name: string
+  thumbnailDataUrl: string
+}
+
+export interface HermesScreenshotListResult {
+  // 'screen-permission' = macOS Screen Recording (TCC) permission not granted.
+  error?: 'screen-permission'
+  targets?: HermesScreenshotTarget[]
+}
+
+export interface HermesScreenshotCaptureResult {
+  error?: 'not-found' | 'screen-permission'
+  path?: string
 }
 
 export interface BackendExit {

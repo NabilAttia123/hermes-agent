@@ -1143,6 +1143,7 @@ export function DesktopController() {
       onAttachImageBlob={composer.attachImageBlob}
       onBranchInNewChat={branchInNewChat}
       onCancel={cancelRun}
+      onCaptureScreenshot={(sourceId, opts) => composer.attachScreenshot(sourceId, opts)}
       onDeleteSelectedSession={() => {
         if (selectedStoredSessionId) {
           void removeSession(selectedStoredSessionId)

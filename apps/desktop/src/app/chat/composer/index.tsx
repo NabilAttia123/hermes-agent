@@ -1,6 +1,6 @@
 import { ComposerPrimitive } from '@assistant-ui/react'
 import { useStore } from '@nanostores/react'
-import { type ClipboardEvent, type FormEvent, type KeyboardEvent, useEffect, useRef } from 'react'
+import { type ClipboardEvent, type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react'
 
 import { composerFill, composerSurfaceGlass } from '@/components/chat/composer-dock'
 import { Button } from '@/components/ui/button'
@@ -51,6 +51,7 @@ import {
   normalizeComposerEditorDom,
   RICH_INPUT_SLOT
 } from './rich-editor'
+import { ScreenshotPicker } from './screenshot-picker'
 import { ComposerStatusStack } from './status-stack'
 import { CodingStatusRow } from './status-stack/coding-row'
 import { extractClipboardImageBlobs } from './text-utils'
@@ -73,6 +74,7 @@ export function ChatBar({
   onAddUrl,
   onAttachDroppedItems,
   onAttachImageBlob,
+  onCaptureScreenshot,
   onPasteClipboardImage,
   onPickFiles,
   onPickFolders,
@@ -666,9 +668,12 @@ export function ChatBar({
     sessionId
   })
 
+  const [screenshotOpen, setScreenshotOpen] = useState(false)
+
   const contextMenu = (
     <ContextMenu
       onInsertText={insertText}
+      onOpenScreenshotPicker={onCaptureScreenshot ? () => setScreenshotOpen(true) : undefined}
       onOpenUrlDialog={openUrlDialog}
       onPasteClipboardImage={onPasteClipboardImage}
       onPickFiles={onPickFiles}
@@ -988,6 +993,10 @@ export function ChatBar({
         open={urlOpen}
         value={urlValue}
       />
+
+      {onCaptureScreenshot && (
+        <ScreenshotPicker onCapture={onCaptureScreenshot} onOpenChange={setScreenshotOpen} open={screenshotOpen} />
+      )}
     </>
   )
 }

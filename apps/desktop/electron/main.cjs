@@ -4,6 +4,7 @@ const {
   Menu,
   Notification,
   clipboard,
+  desktopCapturer,
   dialog,
   ipcMain,
   nativeImage,
@@ -6663,6 +6664,102 @@ ipcMain.handle('hermes:saveClipboardImage', async () => {
   }
 
   return ''
+})
+
+// --- composer screenshot capture ("+ → Screenshot…" attaches an image straight off the screen) ---
+// One-shot capture via desktopCapturer "thumbnails": listing returns small previews for the
+// picker; capturing re-fetches the chosen source at full display resolution. This is Electron's
+// standard one-shot path (no getUserMedia stream setup/teardown) and works on Windows, macOS and
+// Linux/X11. On Linux/Wayland the xdg portal mediates and may return no sources — that surfaces
+// as the picker's empty state rather than a crash.
+
+function screenshotPermissionError() {
+  // macOS gates screen capture behind the Screen Recording (TCC) permission. Without it,
+  // desktopCapturer silently returns empty/black sources — detect up front so the renderer
+  // can point the user at System Settings instead of showing a broken picker.
+  if (IS_MAC && typeof systemPreferences.getMediaAccessStatus === 'function') {
+    const status = systemPreferences.getMediaAccessStatus('screen')
+    if (status !== 'granted') return { error: 'screen-permission', status }
+  }
+  return null
+}
+
+ipcMain.handle('hermes:screenshot:listTargets', async () => {
+  const denied = screenshotPermissionError()
+  if (denied) return denied
+
+  // Never offer Hermes' own windows — a screenshot of the composer is always a mistake.
+  const ownSourceIds = new Set(
+    BrowserWindow.getAllWindows().map(w => {
+      try {
+        return w.getMediaSourceId()
+      } catch {
+        return ''
+      }
+    })
+  )
+
+  const sources = await desktopCapturer.getSources({
+    types: ['screen', 'window'],
+    thumbnailSize: { width: 288, height: 180 },
+    fetchWindowIcons: false
+  })
+
+  return {
+    targets: sources
+      .filter(source => !ownSourceIds.has(source.id))
+      .filter(source => source.thumbnail && !source.thumbnail.isEmpty())
+      .map(source => ({
+        id: source.id,
+        kind: source.id.startsWith('screen:') ? 'screen' : 'window',
+        name: source.name,
+        thumbnailDataUrl: source.thumbnail.toDataURL()
+      }))
+  }
+})
+
+ipcMain.handle('hermes:screenshot:capture', async (event, sourceId, options = {}) => {
+  const denied = screenshotPermissionError()
+  if (denied) return denied
+
+  const id = String(sourceId || '')
+  if (!id) return { error: 'not-found' }
+
+  // Screens are captured at their real pixel size; windows get a generous cap (the thumbnail
+  // is scaled to FIT, so the aspect ratio is preserved either way).
+  let thumbnailSize = { width: 4096, height: 4096 }
+  if (id.startsWith('screen:')) {
+    const displayId = Number(id.split(':')[1])
+    const display = screen.getAllDisplays().find(d => d.id === displayId) || screen.getPrimaryDisplay()
+    thumbnailSize = {
+      width: Math.round(display.size.width * display.scaleFactor),
+      height: Math.round(display.size.height * display.scaleFactor)
+    }
+  }
+
+  // Optionally hide the Hermes window first so a screen capture shows what's UNDER it,
+  // not the composer. Always restore, even when the capture throws.
+  const win = BrowserWindow.fromWebContents(event.sender)
+  const hid = Boolean(options?.hideWindow) && win && !win.isDestroyed() && win.isVisible()
+  if (hid) {
+    win.hide()
+    await new Promise(resolve => setTimeout(resolve, 350)) // let the compositor settle
+  }
+
+  try {
+    const sources = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize })
+    const source = sources.find(s => s.id === id)
+    if (!source || !source.thumbnail || source.thumbnail.isEmpty()) return { error: 'not-found' }
+    return { path: await writeComposerImage(source.thumbnail.toPNG(), '.png') }
+  } finally {
+    if (hid && win && !win.isDestroyed()) win.show()
+  }
+})
+
+ipcMain.handle('hermes:screenshot:openPermissionSettings', async () => {
+  if (!IS_MAC) return false
+  await shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture')
+  return true
 })
 
 ipcMain.handle('hermes:normalizePreviewTarget', (_event, target, baseDir) =>
